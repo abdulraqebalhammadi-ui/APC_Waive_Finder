@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APC Waiver Finder — what you actually pay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E7ECF1; --card:#FBFCFD; --ink:#0A1E30; --muted:#5A6E80; --rule:#C7D2DC;
+  --stamp:#B3122E; --seal:#17614A; --amber:#8A5A00;
+  --disp:'Bricolage Grotesque',system-ui,sans-serif;
+  --body:'IBM Plex Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+a{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- masthead ---------- */
+header{padding:44px 0 26px;border-bottom:2px solid var(--ink)}
+h1{font-family:var(--disp);font-weight:800;font-stretch:88%;font-size:clamp(34px,6vw,62px);
+   line-height:.96;letter-spacing:-.025em;margin:10px 0 8px;max-width:16ch}
+h1 em{font-style:normal;color:var(--stamp)}
+.lede{max-width:60ch;color:var(--muted);margin:0}
+
+/* ---------- country picker ---------- */
+.picker{position:relative;margin:26px 0 0;max-width:560px}
+.picker label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+#q{width:100%;font-family:var(--disp);font-size:24px;font-weight:600;font-stretch:88%;
+  padding:14px 16px;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:2px}
+#q:focus{outline:3px solid var(--stamp);outline-offset:2px}
+#list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 6px);background:var(--card);
+  border:2px solid var(--ink);max-height:340px;overflow:auto;display:none;border-radius:2px;
+  box-shadow:6px 6px 0 rgba(10,30,48,.13)}
+#list.on{display:block}
+#list button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;
+  border:0;border-bottom:1px solid var(--rule);padding:11px 14px;font:inherit;cursor:pointer;color:var(--ink)}
+#list button:hover,#list button.hi{background:#DDE6EE}
+#list button:focus-visible{outline:2px solid var(--stamp);outline-offset:-2px}
+.tagset{display:flex;gap:5px;flex-shrink:0}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.08em;padding:2px 6px;border:1px solid currentColor;
+  border-radius:2px;white-space:nowrap}
+.t-a{color:var(--seal)} .t-b{color:var(--amber)} .t-n{color:var(--muted)}
+
+/* ---------- verdict ---------- */
+#verdict{display:none;margin:30px 0 0}
+#verdict.on{display:block}
+.vcard{background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:26px 28px;
+  display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;
+  box-shadow:8px 8px 0 rgba(10,30,48,.10)}
+.vname{font-family:var(--disp);font-weight:800;font-stretch:88%;font-size:clamp(28px,4.6vw,44px);
+  line-height:1;letter-spacing:-.02em;margin:6px 0 12px}
+.vbadges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.badge{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  padding:4px 9px;border:1.5px solid currentColor;border-radius:2px}
+.vsum{color:var(--muted);max-width:56ch;margin:0}
+.vsum b{color:var(--ink)}
+
+/* the signature: rubber stamp */
+.stamp{font-family:var(--disp);font-weight:800;font-stretch:75%;text-transform:uppercase;
+  border:4px double currentColor;border-radius:4px;padding:12px 18px;text-align:center;
+  transform:rotate(-7deg);line-height:.94;letter-spacing:.02em;opacity:.92;justify-self:end}
+.stamp .big{display:block;font-size:38px}
+.stamp .sm{display:block;font-family:var(--mono);font-weight:500;font-size:10px;letter-spacing:.22em;
+  margin-top:6px;opacity:.85}
+.stamp.free{color:var(--seal)} .stamp.part{color:var(--amber)} .stamp.none{color:var(--stamp)}
+@media (prefers-reduced-motion:no-preference){
+  .stamp{animation:thud .34s cubic-bezier(.2,1.5,.4,1) both}
+  @keyframes thud{0%{transform:rotate(-16deg) scale(1.7);opacity:0}
+                  60%{transform:rotate(-5deg) scale(.97);opacity:1}
+                  100%{transform:rotate(-7deg) scale(1);opacity:.92}}
+}
+
+/* ---------- controls ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:34px 0 14px}
+.controls input[type=search],.controls select{font:inherit;padding:9px 11px;border:1.5px solid var(--ink);
+  background:var(--card);border-radius:2px;color:var(--ink)}
+.controls input[type=search]{min-width:230px;flex:1}
+.controls input:focus,.controls select:focus{outline:2px solid var(--stamp);outline-offset:1px}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer;
+  border:1.5px solid var(--rule);padding:8px 11px;border-radius:2px;background:var(--card)}
+.chk input{accent-color:var(--stamp)}
+.btn{font:inherit;font-size:13.5px;padding:9px 14px;border:1.5px solid var(--ink);background:var(--ink);
+  color:var(--card);border-radius:2px;cursor:pointer}
+.btn:hover{background:#16324b}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.count{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:auto}
+
+/* ---------- table ---------- */
+.tablewrap{background:var(--card);border:2px solid var(--ink);border-radius:2px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;text-align:left;
+  padding:11px 14px;border-bottom:2px solid var(--ink);white-space:nowrap;background:var(--card);
+  position:sticky;top:0;z-index:2}
+th.srt{cursor:pointer;user-select:none}
+th.srt:hover{color:var(--stamp)}
+td{padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#F1F5F8}
+.jn{font-weight:500;max-width:34ch}
+.meta{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px}
+.pay{font-family:var(--mono);white-space:nowrap}
+.was{text-decoration:line-through;color:var(--muted);font-size:12.5px;display:block}
+.now{font-weight:600;font-size:15px}
+.now.free{color:var(--seal)}
+.rule{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+  border:1px solid currentColor;border-radius:2px;padding:2px 6px;white-space:nowrap}
+.rule.all{color:var(--stamp)} .rule.corr{color:var(--seal)} .rule.case{color:var(--muted)}
+.empty{padding:40px 24px;text-align:center;color:var(--muted)}
+
+/* ---------- portfolios ---------- */
+h2{font-family:var(--disp);font-weight:800;font-stretch:88%;font-size:26px;letter-spacing:-.015em;
+  margin:52px 0 6px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:66ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.pcard{background:var(--card);border:1.5px solid var(--ink);border-radius:2px;padding:16px 18px}
+.pcard h3{font-family:var(--disp);font-weight:700;font-stretch:88%;font-size:18px;margin:0 0 3px}
+.pcard .off{font-family:var(--mono);font-size:20px;font-weight:600;margin:8px 0 6px}
+.pcard .off.free{color:var(--seal)} .pcard .off.part{color:var(--amber)} .pcard .off.no{color:var(--muted)}
+.pcard p{font-size:13px;color:var(--muted);margin:6px 0 0}
+.pcard a{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  display:inline-block;margin-top:10px}
+
+/* ---------- fallback panel ---------- */
+#nofit{display:none;margin-top:22px;background:var(--card);border:2px solid var(--stamp);
+  border-radius:2px;padding:24px 26px}
+#nofit.on{display:block}
+#nofit h3{font-family:var(--disp);font-weight:800;font-stretch:88%;font-size:22px;margin:0 0 8px}
+#nofit ol{margin:14px 0 0;padding-left:20px}
+#nofit li{margin-bottom:9px;max-width:74ch}
+#nofit li b{font-weight:600}
+
+footer{margin-top:60px;padding-top:20px;border-top:1.5px solid var(--rule);font-size:12.5px;color:var(--muted)}
+footer a{color:var(--muted)}
+.rules{margin:34px 0 0;padding:18px 22px;background:var(--card);border-left:4px solid var(--stamp);border-radius:2px}
+.rules h3{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 10px}
+.rules ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--muted)}
+.rules li{margin-bottom:6px}
+.rules b{color:var(--ink)}
+@media(max-width:720px){
+  .vcard{grid-template-columns:1fr}
+  .stamp{justify-self:start}
+  th{position:static}
+  .count{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Article processing charges · Research4Life &amp; World Bank waiver schemes</div>
+  <h1>Pick your country. See what you <em>actually</em> pay.</h1>
+  <p class="lede">Waivers are set by the publisher, not the journal, and the rules differ in ways that decide
+  whether you pay nothing or pay in full. This looks up every scheme against one country at a time.</p>
+
+  <div class="picker">
+    <label for="q">Corresponding author's country</label>
+    <input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Start typing — Yemen, Egypt, Malaysia…"
+           role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list">
+    <div id="list" role="listbox"></div>
+  </div>
+</header>
+
+<section id="verdict" aria-live="polite">
+  <div class="vcard">
+    <div>
+      <div class="eyebrow">Eligibility</div>
+      <div class="vname" id="vname"></div>
+      <div class="vbadges" id="vbadges"></div>
+      <p class="vsum" id="vsum"></p>
+    </div>
+    <div id="stampbox"></div>
+  </div>
+
+  <div id="nofit">
+    <h3>No country-based waiver here — but these cost nothing anyway</h3>
+    <ol>
+      <li><b>Publish subscription in a hybrid journal.</b> Decline the open access option and there is no charge at all.
+        This covers almost every IEEE Transactions title and most Elsevier, Wiley and Springer journals.</li>
+      <li><b>Elsevier's subsidised titles.</b> A society or funder pays the APC, so they are free to everyone.
+        Filter the Elsevier price list by business model.</li>
+      <li><b>Cureus Journal of Engineering and Cureus Journal of Computer Science</b> (Springer Nature) publish without an APC.</li>
+      <li><b>Diamond open access.</b> Several hundred Scopus and Web of Science indexed journals charge nothing.
+        Filter DOAJ by "without article processing charges".</li>
+      <li><b>Your institution's read-and-publish agreement.</b> If one exists it covers the APC regardless of country,
+        and it overrides every waiver on this page.</li>
+      <li><b>A discretionary hardship waiver.</b> Most publishers consider these from any country. Ask at submission,
+        never after acceptance.</li>
+      <li><b>Put an eligible co-author in the corresponding role</b> — but only where the publisher checks the
+        corresponding author alone. Elsevier and IEEE check every co-author, so this backfires there.</li>
+    </ol>
+  </div>
+
+  <div class="controls">
+    <input type="search" id="jq" placeholder="Filter journals by name…" aria-label="Filter journals by name">
+    <select id="pf" aria-label="Filter by publisher"><option value="">All publishers</option></select>
+    <label class="chk"><input type="checkbox" id="freeonly"> Free only</label>
+    <label class="chk"><input type="checkbox" id="corronly"> Corresponding-author rule only</label>
+    <button class="btn ghost" id="csv">Download CSV</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th class="srt" data-k="n">Journal</th>
+        <th class="srt" data-k="p">Publisher</th>
+        <th class="srt" data-k="pay">You pay</th>
+        <th class="srt" data-k="off">Discount</th>
+        <th>Author rule</th>
+        <th>Basis</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <h2>Whole portfolios</h2>
+  <p class="sub">These publishers apply one rule across every fully open access journal they own, and do not
+  publish a title list on their waiver page. If your target journal is fully open access and the publisher is
+  here, this is your answer.</p>
+  <div class="grid" id="pcards"></div>
+
+  <div class="rules">
+    <h3>Four things that quietly cancel a waiver</h3>
+    <ul>
+      <li><b>Hybrid journals get nothing.</b> Every scheme here applies to fully open access titles only.</li>
+      <li><b>The corresponding author's affiliation decides it</b> — not nationality, not the first author.</li>
+      <li><b>Elsevier and IEEE check every co-author.</b> One co-author outside the eligible list and the waiver disappears.</li>
+      <li><b>Discounts never stack.</b> Only the single largest reduction applies.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>Built from publishers' own published files: the IEEE Title List (1 Jan 2026), Elsevier's APC price list
+  (9 May 2025), Wiley's open access journal list and waiver country lists, Springer Nature's waiver country page,
+  and PLOS's fees page. Country lists are revised annually and the World Bank tiers change every July —
+  check the publisher link before you submit. Journal-level coverage is complete for IEEE and PLOS and partial
+  for Elsevier and Wiley; everything else is covered at portfolio level.</p>
+</footer>
+</div>
+
+<script>
+const DATA = {"countries":[{"n":"Afghanistan","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Albania","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Algeria","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Angola","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Antigua and Barbuda","r4l":null,"wb":null,"latam":35,"rsc":false},{"n":"Argentina","r4l":null,"wb":null,"latam":60,"rsc":false},{"n":"Armenia","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Australia","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Azerbaijan","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Bahamas","r4l":null,"wb":null,"latam":0,"rsc":false},{"n":"Bangladesh","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Barbados","r4l":null,"wb":null,"latam":0,"rsc":false},{"n":"Belarus","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Belize","r4l":null,"wb":null,"latam":100,"rsc":false},{"n":"Benin","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Bhutan","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Bolivia","r4l":null,"wb":"lmi","latam":65,"rsc":false},{"n":"Bosnia and Herzegovina","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Botswana","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Brazil","r4l":null,"wb":null,"latam":55,"rsc":false},{"n":"Brunei Darussalam","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Burkina Faso","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Burundi","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Cabo Verde","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Cambodia","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Cameroon","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Canada","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Central African Republic","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Chad","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Chile","r4l":null,"wb":null,"latam":45,"rsc":false},{"n":"China","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Colombia","r4l":null,"wb":null,"latam":65,"rsc":false},{"n":"Comoros","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Congo","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Congo, Democratic Republic of the","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Cook Islands","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Costa Rica","r4l":null,"wb":null,"latam":45,"rsc":false},{"n":"Cuba","r4l":null,"wb":null,"latam":100,"rsc":false},{"n":"Côte d'Ivoire","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Djibouti","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Dominica","r4l":null,"wb":null,"latam":100,"rsc":false},{"n":"Dominican Republic","r4l":null,"wb":null,"latam":60,"rsc":false},{"n":"Ecuador","r4l":null,"wb":null,"latam":55,"rsc":false},{"n":"Egypt","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"El Salvador","r4l":null,"wb":null,"latam":55,"rsc":false},{"n":"Equatorial Guinea","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Eritrea","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Eswatini","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Ethiopia","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Fiji","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"France","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Gabon","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Gambia","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Georgia","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Germany","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Ghana","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Grenada","r4l":null,"wb":null,"latam":100,"rsc":false},{"n":"Guatemala","r4l":null,"wb":null,"latam":60,"rsc":false},{"n":"Guinea","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Guinea-Bissau","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Guyana","r4l":"A","wb":null,"latam":100,"rsc":false},{"n":"Haiti","r4l":null,"wb":"lmi","latam":100,"rsc":false},{"n":"Honduras","r4l":null,"wb":"lmi","latam":55,"rsc":false},{"n":"India","r4l":null,"wb":null,"latam":null,"rsc":true},{"n":"Indonesia","r4l":null,"wb":null,"latam":null,"rsc":true},{"n":"Iran, Islamic Republic of","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Iraq","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Ireland","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Israel","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Italy","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Jamaica","r4l":null,"wb":null,"latam":45,"rsc":false},{"n":"Japan","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Jordan","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Kazakhstan","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Kenya","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Kiribati","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Korea, Democratic People's Republic of","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Kosovo","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Kuwait","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Kyrgyzstan","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Lao People's Democratic Republic","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Lebanon","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Lesotho","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Liberia","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Libya","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Madagascar","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Malawi","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Malaysia","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Maldives","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Mali","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Marshall Islands","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Mauritania","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Mauritius","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Mexico","r4l":null,"wb":null,"latam":50,"rsc":false},{"n":"Micronesia, Federated States of","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Mongolia","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Montenegro","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Morocco","r4l":"B","wb":"lmi","latam":null,"rsc":false},{"n":"Mozambique","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Myanmar","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Namibia","r4l":"B","wb":"lmi","latam":null,"rsc":false},{"n":"Nauru","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Nepal","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Netherlands","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"New Zealand","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Nicaragua","r4l":null,"wb":"lmi","latam":100,"rsc":false},{"n":"Niger","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Nigeria","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Niue","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"North Macedonia","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Oman","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Pakistan","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Palau","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Palestine, State of","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Panama","r4l":null,"wb":null,"latam":50,"rsc":false},{"n":"Papua New Guinea","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Paraguay","r4l":null,"wb":null,"latam":60,"rsc":false},{"n":"Peru","r4l":null,"wb":null,"latam":55,"rsc":false},{"n":"Philippines","r4l":null,"wb":null,"latam":null,"rsc":true},{"n":"Poland","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Portugal","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Qatar","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Republic of Korea","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Republic of Moldova","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Romania","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Russian Federation","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Rwanda","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Saint Helena, Ascension and Tristan da Cunha","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Saint Kitts and Nevis","r4l":null,"wb":null,"latam":30,"rsc":false},{"n":"Saint Lucia","r4l":null,"wb":null,"latam":100,"rsc":false},{"n":"Saint Vincent and the Grenadines","r4l":null,"wb":null,"latam":100,"rsc":false},{"n":"Samoa","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Sao Tome and Principe","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Saudi Arabia","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Senegal","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Serbia","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Seychelles","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Sierra Leone","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Singapore","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Solomon Islands","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Somalia","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"South Africa","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"South Sudan","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Spain","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Sri Lanka","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Sudan","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Suriname","r4l":null,"wb":null,"latam":100,"rsc":false},{"n":"Sweden","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Switzerland","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Syrian Arab Republic","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Tajikistan","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Thailand","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Timor-Leste","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Togo","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Tokelau","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Tonga","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Trinidad and Tobago","r4l":null,"wb":null,"latam":40,"rsc":false},{"n":"Tunisia","r4l":"B","wb":"lmi","latam":null,"rsc":false},{"n":"Tuvalu","r4l":"A","wb":null,"latam":null,"rsc":false},{"n":"Türkiye","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Uganda","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Ukraine","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"United Arab Emirates","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"United Kingdom","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"United Republic of Tanzania","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"United States of America","r4l":null,"wb":null,"latam":null,"rsc":false},{"n":"Uruguay","r4l":null,"wb":null,"latam":35,"rsc":false},{"n":"Uzbekistan","r4l":"B","wb":"lmi","latam":null,"rsc":false},{"n":"Vanuatu","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Venezuela","r4l":null,"wb":"lmi","latam":null,"rsc":false},{"n":"Venezuela, Bolivarian Republic of","r4l":null,"wb":null,"latam":100,"rsc":false},{"n":"Viet Nam","r4l":"B","wb":null,"latam":null,"rsc":false},{"n":"Yemen","r4l":"A","wb":"low","latam":null,"rsc":false},{"n":"Zambia","r4l":"A","wb":"lmi","latam":null,"rsc":false},{"n":"Zimbabwe","r4l":"A","wb":"lmi","latam":null,"rsc":false}],"pubs":[{"id":"elsevier","name":"Elsevier","basis":"r4l","offA":100,"offB":50,"rule":"all","titles":"890+ fully OA","note":"A mixed Group A + Group B team gets 50%, not 100%. Separate GPOA geo-pricing pilot runs on selected titles.","url":"https://www.elsevier.com/researcher/author/open-access/choice"},{"id":"wiley","name":"Wiley","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~600 fully OA","note":"Applied automatically, no action needed. Editors are kept out of APC correspondence by policy.","url":"https://authors.wiley.com/author-resources/Journal-Authors/open-access/article-publication-charges/waivers-and-discounts.html"},{"id":"ieee","name":"IEEE","basis":"wb","offA":100,"offB":"25-50","rule":"all","titles":"36 fully OA","note":"Group B is a sliding scale by GNI per capita, not a flat 50%. If authors span tiers, the LOWEST discount applies. IEEE's flagship Transactions are hybrid and get nothing.","url":"https://open.ieee.org/for-authors/ieee-low-and-lower-middle-income-country-open-access-discount-program/"},{"id":"plos","name":"PLOS","basis":"r4l","offA":100,"offB":"flat","rule":"corr","titles":"14 journals","note":"Conditional on the study having no external funding available for the APC. Flag it at submission.","url":"https://plos.org/fees/"},{"id":"springer","name":"Springer Nature","basis":"wb","offA":100,"offB":50,"rule":"corr","titles":"~600 fully OA","note":"Uses World Bank rather than Research4Life, so the full-waiver list is only 25 countries. Request it at submission.","url":"https://www.springernature.com/gp/open-science/policies/journal-policies/apc-waiver-countries"},{"id":"bmc","name":"BMC (BioMed Central)","basis":"wb","offA":100,"offB":50,"rule":"corr","titles":"~300 journals","note":"Follows the Springer Nature World Bank policy. Also runs a separate hardship waiver fund.","url":"https://www.biomedcentral.com/getpublished/article-processing-charges/open-access-waiver-fund"},{"id":"tf","name":"Taylor & Francis","basis":"wb","offA":100,"offB":50,"rule":"corr","titles":"~150 fully OA","note":"Claim it at the Services stage during submission. It cannot be added once the APC quote is confirmed.","url":"https://authorservices.taylorandfrancis.com/choose-open/publishing-open-access/requesting-an-apc-waiver/"},{"id":"sage","name":"Sage","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~200 gold OA","note":"Eligibility is fixed at the submission date. A few titles opt out and use World Bank tiers instead.","url":"https://www.sagepub.com/journals/information-for-authors/publishing-options/gold-open-access-article-processing-charge-waivers"},{"id":"oup","name":"Oxford University Press","basis":"r4l","offA":100,"offB":75,"rule":"corr","titles":"~100 fully OA","note":"OUP's own programme covers 91 countries at 100% and 38 more at up to 75%. Its list is not identical to Research4Life, so confirm your country on the OUP page.","url":"https://academic.oup.com/pages/open-research/open-access/charges-licences-and-self-archiving/apc-waiver-policy"},{"id":"cup","name":"Cambridge University Press","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"Gold OA + hybrid via COEI","note":"Check the Cambridge Open Equity Initiative first. It covers 100+ countries and is the only scheme that also covers HYBRID journals.","url":"https://www.cambridge.org/core/services/open-research/cambridge-open-equity-initiative"},{"id":"rsc","name":"Royal Society of Chemistry","basis":"r4l","offA":100,"offB":100,"rule":"corr","titles":"~15 gold OA","note":"The most generous rule here: Group B gets a full waiver, not 50%. Selected titles are also cut to GBP 1,100-1,425 for India, Indonesia and the Philippines.","url":"https://www.rsc.org/publishing/open-access/payments-and-funding"},{"id":"iop","name":"IOP Publishing","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~30 gold OA","note":"Physics, engineering and IoT titles. Research4Life best-practice signatory.","url":"https://publishingsupport.iopscience.iop.org/questions/paying-for-open-access/"},{"id":"acm","name":"ACM","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"Journals + ICPS proceedings","note":"One of very few schemes that covers CONFERENCE PROCEEDINGS as well as journals. Uses a combined EIFL, Research4Life and World Bank list.","url":"https://www.acm.org/publications/policies/waiver-countries"},{"id":"aip","name":"AIP Publishing","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~10 gold OA","note":"Standard APC is USD 3,800, so the waiver is worth more here than almost anywhere else.","url":"https://publishing.aip.org/resources/researchers/open-science/open-access/"},{"id":"spie","name":"SPIE","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~5 OA journals","note":"Photonics, imaging and sensing.","url":"https://www.spiedigitallibrary.org/journals/open-access"},{"id":"optica","name":"Optica Publishing Group","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~8 gold OA","note":"Optics Express, Optica, Biomedical Optics Express.","url":"https://opg.optica.org/submit/review/pub_charge.cfm"},{"id":"bmj","name":"BMJ","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~10 fully OA","note":"Long-running HINARI-based scheme.","url":"https://authors.bmj.com/open-access/fees-discounts/"},{"id":"emerald","name":"Emerald","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~20 gold OA","note":"Research4Life publisher partner.","url":"https://www.emeraldgrouppublishing.com/products/open-research-emerald/our-open-research-policies"},{"id":"karger","name":"Karger","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~20 gold OA","note":"Research4Life publisher partner.","url":"https://karger.com/pages/types-open-access-licences-copyright-and-costs"},{"id":"thieme","name":"Thieme","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~15 gold OA","note":"Discretionary waivers also available. Contact oa-support@thieme.com.","url":"https://open.thieme.com/web/19/waiver-policy"},{"id":"royalsoc","name":"The Royal Society","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"2 OA journals","note":"Group B can request a full waiver on top of the 50%.","url":"https://royalsociety.org/journals/open-access/open-access-equity/"},{"id":"iwa","name":"IWA Publishing","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~15 journals","note":"Water science and engineering. Also waives fully for EIFL partner countries.","url":"https://iwaponline.com/open_access/pages/Research4Life"},{"id":"edp","name":"EDP Sciences","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~30 gold OA","note":"Physics and engineering titles.","url":"https://www.edpsciences.org/en/publication-charges"},{"id":"ice","name":"ICE Publishing","basis":"r4l","offA":100,"offB":50,"rule":"corr","titles":"~35 journals","note":"Civil and structural engineering. Terms vary by title, so confirm on the policy page.","url":"https://www.icevirtuallibrary.com/page/authors/openaccess"},{"id":"extrica","name":"Extrica","basis":"r4l","offA":100,"offB":50,"rule":"all","titles":"Scopus-indexed titles","note":"States explicitly that a single non-eligible co-author voids the waiver.","url":"https://www.extrica.com/resources/waiver-policy"},{"id":"mdpi","name":"MDPI","basis":"none","offA":null,"offB":null,"rule":"case","titles":"~460 journals","note":"No automatic country scheme at all. Apply BEFORE submission and the Managing Editor decides. Vouchers, the 10% institutional programme and reviewer credits are often the easier route.","url":"https://www.mdpi.com/apc"},{"id":"frontiers","name":"Frontiers","basis":"none","offA":null,"offB":null,"rule":"case","titles":"~230 journals","note":"Individual requests only, no automatic country list.","url":"https://www.frontiersin.org/about/publishing-fees"}],"journals":[{"n":"IEEE Access","p":"ieee","a":2160,"i":"2169-3536","ix":"SCIE","jif":"3.6","q":"Q2","approx":1},{"n":"IEEE Data Descriptions","p":"ieee","a":2160,"i":"2995-4274","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Journal of Indoor and Seamless Positioning and Navigation","p":"ieee","a":2160,"i":"2832-7322","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Journal of Microwaves","p":"ieee","a":2160,"i":"2692-8388","ix":"ESCI","jif":"4.9","q":"Q1","approx":1},{"n":"IEEE Journal of Selected Areas in Sensors","p":"ieee","a":2160,"i":"2836-2071","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing","p":"ieee","a":2160,"i":"1939-1404","ix":"SCIE","jif":"5.3","q":"Q1","approx":1},{"n":"IEEE Journal of Selected Topics in Electromagnetics, Antennas and Propagation","p":"ieee","a":2160,"i":"3066-2494","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Journal of the Electron Devices Society","p":"ieee","a":2160,"i":"2168-6734","ix":"SCIE","jif":"2.4","q":"Q3","approx":1},{"n":"IEEE Journal of Translational Engineering in Health and Medicine","p":"ieee","a":2160,"i":"2168-2372","ix":"SCIE","jif":"4.4","q":"Q2","approx":1},{"n":"IEEE Journal on Exploratory Solid-State Computational Devices and Circuits","p":"ieee","a":2160,"i":"2329-9231","ix":"ESCI","jif":"2.7","q":"Q2","approx":1},{"n":"IEEE Open Access Journal of Power and Energy","p":"ieee","a":2160,"i":"2687-7910","ix":"ESCI","jif":"3.2","q":"Q3","approx":1},{"n":"IEEE Open Journal of Antennas and Propagation","p":"ieee","a":2160,"i":"2637-6431","ix":"ESCI","jif":"3.6","q":"Q2","approx":1},{"n":"IEEE Open Journal of Circuits and Systems","p":"ieee","a":2160,"i":"2644-1225","ix":"ESCI","jif":"2.4","q":"Q2","approx":1},{"n":"IEEE Open Journal of Control Systems","p":"ieee","a":2160,"i":"2694-085X","ix":"—","jif":"1.2","q":"Q4","approx":1},{"n":"IEEE Open Journal of Engineering in Medicine and Biology","p":"ieee","a":2160,"i":"2644-1276","ix":"ESCI","jif":"2.9","q":"Q3","approx":1},{"n":"IEEE Open Journal of Industry Applications","p":"ieee","a":2160,"i":"2644-1241","ix":"ESCI","jif":"3.3","q":"Q1","approx":1},{"n":"IEEE Open Journal of Instrumentation and Measurement","p":"ieee","a":2160,"i":"2768-7236","ix":"—","jif":"1.5","q":"Q3","approx":1},{"n":"IEEE Open Journal of Intelligent Transportation Systems","p":"ieee","a":2160,"i":"2687-7813","ix":"ESCI","jif":"5.3","q":"Q2","approx":1},{"n":"IEEE Open Journal of Nanotechnology","p":"ieee","a":2160,"i":"2644-1292","ix":"ESCI","jif":"1.9","q":"Q3","approx":1},{"n":"IEEE Open Journal of Power Electronics","p":"ieee","a":2160,"i":"2644-1314","ix":"ESCI","jif":"3.9","q":"Q1","approx":1},{"n":"IEEE Open Journal of Signal Processing","p":"ieee","a":2160,"i":"2644-1322","ix":"ESCI","jif":"2.7","q":"Q2","approx":1},{"n":"IEEE Open Journal of Systems Engineering","p":"ieee","a":2160,"i":"2771-9987","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Open Journal of the Communications Society","p":"ieee","a":2160,"i":"2644-125X","ix":"ESCI","jif":"6.1","q":"Q1","approx":1},{"n":"IEEE Open Journal of the Computer Society","p":"ieee","a":2160,"i":"2644-1268","ix":"ESCI","jif":"8.2","q":"Q1","approx":1},{"n":"IEEE Open Journal of the Industrial Electronics Society","p":"ieee","a":2160,"i":"2644-1284","ix":"ESCI","jif":"4.3","q":"Q1","approx":1},{"n":"IEEE Open Journal of the Solid-State Circuits Society","p":"ieee","a":2160,"i":"2644-1349","ix":"—","jif":"3.2","q":"Q2","approx":1},{"n":"IEEE Open Journal of Ultrasonics, Ferroelectrics, and Frequency Control","p":"ieee","a":2160,"i":"2694-0884","ix":"—","jif":"2.9","q":"Q2","approx":1},{"n":"IEEE Open Journal of Vehicular Technology","p":"ieee","a":2160,"i":"2644-1330","ix":"ESCI","jif":"4.8","q":"Q1","approx":1},{"n":"IEEE Open Journal on Immersive Displays","p":"ieee","a":2160,"i":"2836-211X","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Photonics Journal","p":"ieee","a":2160,"i":"1943-0647","ix":"SCIE","jif":"2.4","q":"Q3","approx":1},{"n":"IEEE Sensors Reviews","p":"ieee","a":2160,"i":"2995-7478","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Systems, Man, and Cybernetics Letters","p":"ieee","a":2160,"i":"2836-628X","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Transactions on Machine Learning in Communications and Networking","p":"ieee","a":2160,"i":"2831-316X","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Transactions on Neural Systems and Rehabilitation Engineering","p":"ieee","a":2160,"i":"1534-4320","ix":"SCIE","jif":"5.2","q":"Q1","approx":1},{"n":"IEEE Transactions on Privacy","p":"ieee","a":2160,"i":"2836-208X","ix":"—","jif":"","q":"","approx":1},{"n":"IEEE Transactions on Quantum Engineering","p":"ieee","a":2160,"i":"2689-1808","ix":"—","jif":"4.6","q":"Q1","approx":1},{"n":"Additive Manufacturing Letters","p":"elsevier","a":1470,"i":"2772-3690"},{"n":"Advanced Sensor and Energy Materials","p":"elsevier","a":1600,"i":"2773-045X"},{"n":"Advances in Applied Energy","p":"elsevier","a":4360,"i":"2666-7924"},{"n":"Advances in Industrial and Manufacturing Engineering","p":"elsevier","a":2300,"i":"2666-9129"},{"n":"AI Open","p":"elsevier","a":900,"i":"2666-6510","sub":1},{"n":"AI Thermal Fluids","p":"elsevier","a":2500,"i":"3050-5852"},{"n":"Ain Shams Engineering Journal","p":"elsevier","a":1200,"i":"2090-4479"},{"n":"Alexandria Engineering Journal","p":"elsevier","a":1900,"i":"1110-0168"},{"n":"Applications in Energy and Combustion Science","p":"elsevier","a":1910,"i":"2666-352X"},{"n":"Applications in Engineering Science","p":"elsevier","a":2420,"i":"2666-4968"},{"n":"Applied Computing and Geosciences","p":"elsevier","a":2040,"i":"2590-1974"},{"n":"Applied Ocean Research","p":"elsevier","a":2950,"i":"0141-1187"},{"n":"Applied Surface Science Advances","p":"elsevier","a":2350,"i":"2666-5239"},{"n":"Array","p":"elsevier","a":1680,"i":"2590-0056"},{"n":"Artificial Intelligence Chemistry","p":"elsevier","a":1440,"i":"2949-7477"},{"n":"Artificial Intelligence in Agriculture","p":"elsevier","a":1100,"i":"2589-7217","sub":1},{"n":"Artificial Intelligence in Geosciences","p":"elsevier","a":700,"i":"2666-5441","sub":1},{"n":"Artificial Intelligence in the Life Sciences","p":"elsevier","a":1540,"i":"2667-3185"},{"n":"Bioactive Materials","p":"elsevier","a":2200,"i":"2452-199X","sub":1},{"n":"Blockchain: Research and Applications","p":"elsevier","a":1600,"i":"2096-7209"},{"n":"Carbon Capture Science & Technology","p":"elsevier","a":2000,"i":"2772-6568"},{"n":"Carbon Trends","p":"elsevier","a":2000,"i":"2667-0569"},{"n":"Case Studies in Construction Materials","p":"elsevier","a":2660,"i":"2214-5095"},{"n":"Case Studies in Thermal Engineering","p":"elsevier","a":1620,"i":"2214-157X"},{"n":"Chemical Engineering Journal Advances","p":"elsevier","a":2050,"i":"2666-8211"},{"n":"Chinese Journal of Aeronautics","p":"elsevier","a":2000,"i":"1000-9361"},{"n":"Circular Economy","p":"elsevier","a":1680,"i":"2773-1677"},{"n":"Cleaner Energy Systems","p":"elsevier","a":1270,"i":"2772-7831"},{"n":"Cleaner Engineering and Technology","p":"elsevier","a":2220,"i":"2666-7908"},{"n":"Cleaner Logistics and Supply Chain","p":"elsevier","a":1830,"i":"2772-3909"},{"n":"Cleaner Materials","p":"elsevier","a":1710,"i":"2772-3976"},{"n":"Cognitive Robotics","p":"elsevier","a":700,"i":"2667-2413","sub":1},{"n":"Communications in Transportation Research","p":"elsevier","a":1250,"i":"2772-4247"},{"n":"Composites Part C: Open Access","p":"elsevier","a":2400,"i":"2666-6820"},{"n":"Computational and Structural Biotechnology Journal","p":"elsevier","a":3230,"i":"2001-0370"},{"n":"Computer Methods and Programs in Biomedicine Update","p":"elsevier","a":1870,"i":"2666-9900"},{"n":"Computers and Education Open","p":"elsevier","a":1390,"i":"2666-5573"},{"n":"Computers and Education: Artificial Intelligence","p":"elsevier","a":2500,"i":"2666-920X"},{"n":"Computers in Human Behavior Reports","p":"elsevier","a":1880,"i":"2451-9588"},{"n":"Computers in Human Behavior: Artificial Humans","p":"elsevier","a":1540,"i":"2949-8821"},{"n":"Cyber Security and Applications","p":"elsevier","i":"2772-9184","sub":1},{"n":"Cyber-Physical Energy Systems","p":"elsevier","i":"3050-7448","sub":1},{"n":"Data and Information Management","p":"elsevier","a":1350,"i":"2543-9251"},{"n":"Data in Brief","p":"elsevier","a":1220,"i":"2352-3409"},{"n":"Data Science and Management","p":"elsevier","i":"2666-7649","sub":1},{"n":"Decision Analytics Journal","p":"elsevier","a":1790,"i":"2772-6622"},{"n":"Deep Resources Engineering","p":"elsevier","i":"2949-9305","sub":1},{"n":"Defence Technology","p":"elsevier","i":"2214-9147","sub":1},{"n":"Design and Artificial Intelligence","p":"elsevier","i":"3050-7413","sub":1},{"n":"Developments in the Built Environment","p":"elsevier","a":3230,"i":"2666-1659"},{"n":"Digital Business","p":"elsevier","a":1630,"i":"2666-9544"},{"n":"Digital Chemical Engineering","p":"elsevier","a":1650,"i":"2772-5081"},{"n":"Digital Communications and Networks","p":"elsevier","a":800,"i":"2352-8648","sub":1},{"n":"Digital Engineering","p":"elsevier","a":1740,"i":"2950-550X"},{"n":"Ecological Indicators","p":"elsevier","a":3650,"i":"1470-160X"},{"n":"Ecological Informatics","p":"elsevier","a":2770,"i":"1574-9541"},{"n":"Egyptian Informatics Journal","p":"elsevier","a":1200,"i":"1110-8665"},{"n":"Emerging Contaminants","p":"elsevier","a":1100,"i":"2405-6650","sub":1},{"n":"Energy and AI","p":"elsevier","a":3630,"i":"2666-5468"},{"n":"Energy and Built Environment","p":"elsevier","i":"2666-1233","sub":1},{"n":"Energy Conversion and Management: X","p":"elsevier","a":3170,"i":"2590-1745"},{"n":"Energy Nexus","p":"elsevier","a":2200,"i":"2772-4271"},{"n":"Energy Reports","p":"elsevier","a":3040,"i":"2352-4847"},{"n":"Energy Reviews","p":"elsevier","a":2500,"i":"2772-9702"},{"n":"Energy Strategy Reviews","p":"elsevier","a":4180,"i":"2211-467X"},{"n":"Engineered Regeneration","p":"elsevier","a":700,"i":"2666-1381","sub":1},{"n":"Engineering","p":"elsevier","a":1300,"i":"2095-8099"},{"n":"Engineering Science and Technology, an International Journal","p":"elsevier","a":1800,"i":"2215-0986"},{"n":"Environment International","p":"elsevier","a":4750,"i":"0160-4120"},{"n":"Environmental Advances","p":"elsevier","a":1920,"i":"2666-7657"},{"n":"Environmental Challenges","p":"elsevier","a":2140,"i":"2667-0100"},{"n":"Environmental Science and Ecotechnology","p":"elsevier","a":2000,"i":"2666-4984"},{"n":"Environmental Technology & Innovation","p":"elsevier","a":2930,"i":"2352-1864"},{"n":"EURO Journal on Computational Optimization","p":"elsevier","a":1400,"i":"2192-4406"},{"n":"EURO Journal on Transportation and Logistics","p":"elsevier","a":1400,"i":"2192-4376"},{"n":"Forces in Mechanics","p":"elsevier","a":2050,"i":"2666-3597"},{"n":"Franklin Open","p":"elsevier","a":1900,"i":"2773-1863"},{"n":"Frontiers of Architectural Research","p":"elsevier","a":1500,"i":"2095-2635","sub":1},{"n":"Fuel Communications","p":"elsevier","a":1810,"i":"2666-0520"},{"n":"Fuel Processing Technology","p":"elsevier","a":3180,"i":"0378-3820"},{"n":"Fundamental Research","p":"elsevier","i":"2667-3258","sub":1},{"n":"Genomics","p":"elsevier","a":2980,"i":"0888-7543"},{"n":"Geoscience Frontiers","p":"elsevier","a":3000,"i":"1674-9871"},{"n":"Global Ecology and Conservation","p":"elsevier","a":2980,"i":"2351-9894"},{"n":"Global Energy Interconnection","p":"elsevier","i":"2096-5117","sub":1},{"n":"Graphical Models","p":"elsevier","a":2180,"i":"1524-0703"},{"n":"Green Chemical Engineering","p":"elsevier","i":"2666-9528","sub":1},{"n":"Green Energy & Environment","p":"elsevier","i":"2468-0257","sub":1},{"n":"Green Technologies and Sustainability","p":"elsevier","a":400,"i":"2949-7361","sub":1},{"n":"HardwareX","p":"elsevier","a":610,"i":"2468-0672"},{"n":"Heliyon","p":"elsevier","a":2270,"i":"2405-8440"},{"n":"High-Confidence Computing","p":"elsevier","a":1500,"i":"2667-2952"},{"n":"High-speed Railway","p":"elsevier","i":"2949-8678","sub":1},{"n":"Hybrid Advances","p":"elsevier","a":1540,"i":"2773-207X"},{"n":"ICT Express","p":"elsevier","a":1500,"i":"2405-9595"},{"n":"Industrial Crops and Products","p":"elsevier","a":3720,"i":"0926-6690"},{"n":"Infectious Disease Modelling","p":"elsevier","a":1100,"i":"2468-0427","sub":1},{"n":"Informatics in Medicine Unlocked","p":"elsevier","a":2470,"i":"2352-9148"},{"n":"Information Geography","p":"elsevier","a":2200,"i":"3050-5208"},{"n":"Information Processing in Agriculture","p":"elsevier","a":2000,"i":"2214-3173"},{"n":"Intelligent Geoengineering","p":"elsevier","i":"3050-6190","sub":1},{"n":"Intelligent Systems with Applications","p":"elsevier","a":1790,"i":"2667-3053"},{"n":"International Journal of Applied Earth Observation and Geoinformation","p":"elsevier","a":3550,"i":"1569-8432"},{"n":"International Journal of Cognitive Computing in Engineering","p":"elsevier","a":700,"i":"2666-3074","sub":1},{"n":"International Journal of Electrical Power & Energy Systems","p":"elsevier","a":3920,"i":"0142-0615"},{"n":"International Journal of Electrochemical Science","p":"elsevier","a":1670,"i":"1452-3981"},{"n":"International Journal of Information Management Data Insights","p":"elsevier","a":2190,"i":"2667-0968"},{"n":"International Journal of Intelligent Networks","p":"elsevier","a":700,"i":"2666-6030","sub":1},{"n":"International Journal of Lightweight Materials and Manufacture","p":"elsevier","i":"2588-8404","sub":1},{"n":"International Journal of Mining Science and Technology","p":"elsevier","i":"2095-2686","sub":1},{"n":"International Journal of Naval Architecture and Ocean Engineering","p":"elsevier","a":1200,"i":"2092-6782"},{"n":"International Journal of Thermofluids","p":"elsevier","a":2520,"i":"2666-2027"},{"n":"International Journal of Transportation Science and Technology","p":"elsevier","i":"2046-0430","sub":1},{"n":"Internet of Things and Cyber-Physical Systems","p":"elsevier","i":"2667-3452","sub":1},{"n":"iScience","p":"elsevier","a":3240,"i":"2589-0042"},{"n":"ISPRS Open Journal of Photogrammetry and Remote Sensing","p":"elsevier","a":1800,"i":"2667-3932"},{"n":"Journal of Advanced Joining Processes","p":"elsevier","a":2410,"i":"2666-3309"},{"n":"Journal of Advanced Research","p":"elsevier","a":4000,"i":"2090-1232"},{"n":"Journal of Agriculture and Food Research","p":"elsevier","a":2530,"i":"2666-1543"},{"n":"Journal of Alloys and Metallurgical Systems","p":"elsevier","a":1540,"i":"2949-9178"},{"n":"Journal of Automation and Intelligence","p":"elsevier","i":"2949-8554","sub":1},{"n":"Journal of CO2 Utilization","p":"elsevier","a":3360,"i":"2212-9820"},{"n":"Journal of Computational Mathematics and Data Science","p":"elsevier","a":1070,"i":"2772-4158"},{"n":"Journal of Computational Physics: X","p":"elsevier","a":1690,"i":"2590-0552"},{"n":"Journal of Electronic Science and Technology","p":"elsevier","i":"1674-862X","sub":1},{"n":"Journal of Engineering Research","p":"elsevier","a":1100,"i":"2307-1877"},{"n":"Acute Medicine and Surgery","p":"wiley"},{"n":"Advanced Science","p":"wiley"},{"n":"Aging Cell","p":"wiley"},{"n":"Annals of Clinical and Translational Neurology","p":"wiley"},{"n":"Annals of Gastroenterological Surgery","p":"wiley"},{"n":"Asia & The Pacific Policy Studies","p":"wiley"},{"n":"Atmospheric Science Letters","p":"wiley"},{"n":"Australian and New Zealand Journal of Public Health","p":"wiley"},{"n":"Bioengineering & Translational Medicine","p":"wiley"},{"n":"BJS Open","p":"wiley"},{"n":"Brain and Behavior","p":"wiley"},{"n":"Cancer Medicine","p":"wiley"},{"n":"Cancer Science","p":"wiley"},{"n":"ChemistryOpen","p":"wiley"},{"n":"Clinical and Experimental Dental Research","p":"wiley"},{"n":"Clinical and Translational Immunology","p":"wiley"},{"n":"Clinical and Translational Science","p":"wiley"},{"n":"Clinical Case Reports","p":"wiley"},{"n":"Conservation Letters","p":"wiley"},{"n":"CPT: Pharmacometrics and Systems Pharmacology","p":"wiley"},{"n":"Earth and Space Science","p":"wiley"},{"n":"Earth's Future","p":"wiley"},{"n":"Ecology and Evolution","p":"wiley"},{"n":"Ecosphere","p":"wiley"},{"n":"EFSA Journal","p":"wiley"},{"n":"EMBO Molecular Medicine","p":"wiley"},{"n":"Endocrinology, Diabetes & Metabolism","p":"wiley"},{"n":"Energy Science & Engineering","p":"wiley"},{"n":"Epilepsia Open","p":"wiley"},{"n":"ESC Heart Failure","p":"wiley"},{"n":"Evolution Letters","p":"wiley"},{"n":"Evolutionary Applications","p":"wiley"},{"n":"FEBS Open Bio","p":"wiley"},{"n":"Food and Energy Security","p":"wiley"},{"n":"Food Science & Nutrition","p":"wiley"},{"n":"GCB Bioenergy","p":"wiley"},{"n":"Geo: Geography and Environment","p":"wiley"},{"n":"GeoHealth","p":"wiley"},{"n":"Geoscience Data Journal","p":"wiley"},{"n":"Global Challenges","p":"wiley"},{"n":"Health Expectations","p":"wiley"},{"n":"Health Science Reports","p":"wiley"},{"n":"Hepatology Communications","p":"wiley"},{"n":"Immunity, Inflammation and Disease","p":"wiley"},{"n":"Influenza and Other Respiratory Viruses","p":"wiley"},{"n":"Japan Architectural Review","p":"wiley"},{"n":"JBMR Plus","p":"wiley"},{"n":"JGH Open","p":"wiley"},{"n":"JOR Spine","p":"wiley"},{"n":"Journal of Advances in Modeling Earth Systems","p":"wiley"},{"n":"Journal of Applied Clinical Medical Physics","p":"wiley"},{"n":"Journal of Arrhythmia","p":"wiley"},{"n":"Journal of Cachexia, Sarcopenia and Muscle","p":"wiley"},{"n":"Journal of Cellular and Molecular Medicine","p":"wiley"},{"n":"Journal of Diabetes Investigation","p":"wiley"},{"n":"Journal of General and Family Medicine","p":"wiley"},{"n":"Journal of Interdisciplinary Nanomedicine","p":"wiley"},{"n":"Journal of Medical Radiation Sciences","p":"wiley"},{"n":"Journal of the American Heart Association","p":"wiley"},{"n":"Journal of the International AIDS Society","p":"wiley"},{"n":"Journal of Veterinary Internal Medicine","p":"wiley"},{"n":"Laryngoscope Investigative Otolaryngology","p":"wiley"},{"n":"Learning Health Systems","p":"wiley"},{"n":"Limnology and Oceanography Letters","p":"wiley"},{"n":"Microbial Biotechnology","p":"wiley"},{"n":"MicrobiologyOpen","p":"wiley"},{"n":"Molecular Genetics & Genomic Medicine","p":"wiley"},{"n":"Molecular Oncology","p":"wiley"},{"n":"Molecular Systems Biology","p":"wiley"},{"n":"Nursing Open","p":"wiley"},{"n":"Obesity Science & Practice","p":"wiley"},{"n":"Pharmacology Research & Perspectives","p":"wiley"},{"n":"Physiological Reports","p":"wiley"},{"n":"Plant Biotechnology Journal","p":"wiley"},{"n":"Plant Direct","p":"wiley"},{"n":"Precision Radiation Oncology","p":"wiley"},{"n":"Regeneration","p":"wiley"},{"n":"Remote Sensing in Ecology and Conservation","p":"wiley"},{"n":"Reproductive Medicine and Biology","p":"wiley"},{"n":"Research and Practice in Thrombosis and Haemostasis","p":"wiley"},{"n":"Respirology Case Reports","p":"wiley"},{"n":"Stem Cells Translational Medicine","p":"wiley"},{"n":"The Depositional Record","p":"wiley"},{"n":"The Journal of Pathology: Clinical Research","p":"wiley"},{"n":"Thoracic Cancer","p":"wiley"},{"n":"Transactions of the London Mathematical Society","p":"wiley"},{"n":"Veterinary Medicine and Science","p":"wiley"},{"n":"PLOS ONE","p":"plos","a":2477},{"n":"PLOS Biology","p":"plos","freeB":1},{"n":"PLOS Medicine","p":"plos","freeB":1},{"n":"PLOS Computational Biology","p":"plos","a":2477},{"n":"PLOS Genetics","p":"plos","a":2477},{"n":"PLOS Pathogens","p":"plos","a":2477},{"n":"PLOS Neglected Tropical Diseases","p":"plos","a":2477},{"n":"PLOS Digital Health","p":"plos","a":2477},{"n":"PLOS Global Public Health","p":"plos","a":2477},{"n":"PLOS Water","p":"plos","a":2477},{"n":"PLOS Climate","p":"plos","a":2477},{"n":"PLOS Sustainability and Transformation","p":"plos","freeB":1},{"n":"PLOS Complex Systems","p":"plos","a":2477},{"n":"PLOS Mental Health","p":"plos","a":2477}]};
+const PUB = Object.fromEntries(DATA.pubs.map(p=>[p.id,p]));
+const RULE = {all:"All authors", corr:"Corresponding only", case:"Case by case"};
+let country=null, sortKey="pay", sortDir=1;
+
+/* ---------- eligibility engine ---------- */
+function offerFor(pub, c){
+  // returns {off:number|null, label, note, basis, range:bool}
+  if(pub.basis==="none")
+    return {off:null,label:"Case by case",basis:"Publisher discretion"};
+  if(pub.basis==="wb"){
+    if(c.wb==="low") return {off:100,label:"100% waiver",basis:"World Bank low-income"};
+    if(c.wb==="lmi") return pub.offB==="25-50"
+      ? {off:37,range:true,label:"25–50% off",basis:"World Bank lower-middle"}
+      : {off:50,label:"50% off",basis:"World Bank lower-middle"};
+    return null;
+  }
+  // r4l
+  if(c.r4l==="A") return {off:100,label:"100% waiver",basis:"Research4Life Group A"};
+  if(c.r4l==="B"){
+    if(pub.offB==="flat") return {off:null,flat:940,label:"Flat US$940",basis:"Research4Life Group B"};
+    return {off:pub.offB,label:pub.offB+"% off",basis:"Research4Life Group B"};
+  }
+  // Wiley runs a separate purchasing-power pilot across Latin America
+  if(pub.id==="wiley" && c.latam!=null)
+    return c.latam===0
+      ? null
+      : {off:c.latam,label:c.latam+"% off",basis:"Wiley Latin America pilot"};
+  return null;
+}
+
+function money(n){return "$"+n.toLocaleString("en-US",{maximumFractionDigits:0});}
+
+function payFor(j,pub,o){
+  if(j.sub) return {txt:"Free", now:0, was:null, note:"society-subsidised"};
+  if(!o) return null;
+  if(o.flat!=null && !j.freeB) return {txt:money(o.flat), now:o.flat, was:j.a||null};
+  if(o.flat!=null && j.freeB) return {txt:"Free", now:0, was:null};
+  if(o.off===100) return {txt:"Free", now:0, was:j.a||null};
+  if(!j.a) return {txt:o.label, now:null, was:null};
+  if(o.range) return {txt:money(Math.round(j.a*0.5))+"–"+money(Math.round(j.a*0.75)), now:j.a*0.625, was:j.a};
+  return {txt:money(Math.round(j.a*(100-o.off)/100)), now:j.a*(100-o.off)/100, was:j.a};
+}
+
+/* ---------- country picker ---------- */
+const q=document.getElementById("q"), list=document.getElementById("list");
+function ctag(c){
+  if(c.r4l) return `<span class="tag t-${c.r4l.toLowerCase()}">R4L ${c.r4l}</span>`;
+  if(c.wb) return `<span class="tag t-b">World Bank</span>`;
+  if(c.latam!=null) return `<span class="tag t-b">Wiley pilot</span>`;
+  return `<span class="tag t-n">No scheme</span>`;
+}
+function renderList(term){
+  const t=term.trim().toLowerCase();
+  const hits=DATA.countries.filter(c=>c.n.toLowerCase().includes(t)).slice(0,60);
+  if(!hits.length){list.innerHTML=`<div class="empty">No country matches “${term}”.</div>`;}
+  else list.innerHTML=hits.map((c,i)=>
+    `<button role="option" data-n="${encodeURIComponent(c.n)}"><span>${c.n}</span><span class="tagset">${ctag(c)}</span></button>`).join("");
+  list.classList.add("on"); q.setAttribute("aria-expanded","true");
+}
+q.addEventListener("input",()=>renderList(q.value));
+q.addEventListener("focus",()=>renderList(q.value));
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".picker")){list.classList.remove("on");q.setAttribute("aria-expanded","false");}
+});
+list.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  select(decodeURIComponent(b.dataset.n));
+});
+q.addEventListener("keydown",e=>{
+  const items=[...list.querySelectorAll("button")]; if(!items.length) return;
+  let i=items.findIndex(x=>x.classList.contains("hi"));
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    e.preventDefault(); items.forEach(x=>x.classList.remove("hi"));
+    i = e.key==="ArrowDown" ? Math.min(i+1,items.length-1) : Math.max(i-1,0);
+    items[i].classList.add("hi"); items[i].scrollIntoView({block:"nearest"});
+  } else if(e.key==="Enter"){
+    e.preventDefault(); select(decodeURIComponent((items[i>=0?i:0]).dataset.n));
+  } else if(e.key==="Escape"){ list.classList.remove("on"); }
+});
+
+function select(name){
+  country=DATA.countries.find(c=>c.n===name); if(!country) return;
+  q.value=name; list.classList.remove("on"); q.setAttribute("aria-expanded","false");
+  paintVerdict(); paintCards(); paint();
+  document.getElementById("verdict").classList.add("on");
+  document.getElementById("verdict").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ---------- verdict ---------- */
+function paintVerdict(){
+  const c=country;
+  document.getElementById("vname").textContent=c.n;
+  const b=[];
+  if(c.r4l) b.push(`<span class="badge" style="color:var(--${c.r4l==="A"?"seal":"amber"})">Research4Life Group ${c.r4l}</span>`);
+  if(c.wb) b.push(`<span class="badge" style="color:var(--${c.wb==="low"?"seal":"amber"})">World Bank ${c.wb==="low"?"low-income":"lower-middle"}</span>`);
+  if(c.latam!=null) b.push(`<span class="badge" style="color:var(--amber)">Wiley Latin America pilot · ${c.latam}% off</span>`);
+  if(c.rsc) b.push(`<span class="badge" style="color:var(--amber)">RSC named discount</span>`);
+  if(!b.length) b.push(`<span class="badge" style="color:var(--stamp)">In no waiver scheme</span>`);
+  document.getElementById("vbadges").innerHTML=b.join("");
+
+  const full=DATA.pubs.filter(p=>{const o=offerFor(p,c);return o&&o.off===100;}).length;
+  const some=DATA.pubs.filter(p=>{const o=offerFor(p,c);return o&&o.off!==100;}).length;
+  const cls = full?"free":(some||c.latam?"part":"none");
+  const big = full?"Waived":(some||c.latam?"Reduced":"Full price");
+  const sm  = full?`${full} publishers at 100%`:(some?`${some} publishers discount`:"no country scheme");
+  document.getElementById("stampbox").innerHTML=
+    `<div class="stamp ${cls}"><span class="big">${big}</span><span class="sm">${sm}</span></div>`;
+
+  let s;
+  if(full) s=`<b>${full}</b> of the ${DATA.pubs.length} publishers tracked here waive the APC entirely for a corresponding author in ${c.n}, and <b>${some}</b> more give a partial discount.`;
+  else if(some) s=`No publisher here waives the full APC for ${c.n}, but <b>${some}</b> give a partial discount.`;
+  else s=`${c.n} is not in Research4Life Group A or B and not on the World Bank lists these publishers use. Country-based waivers do not apply — the routes below do.`;
+  if(c.latam!=null) s+=` Wiley also applies a <b>${c.latam}%</b> cut under its Latin America purchasing-power pilot.`;
+  if(c.rsc) s+=` The Royal Society of Chemistry discounts selected titles to GBP 1,100–1,425 for ${c.n}.`;
+  document.getElementById("vsum").innerHTML=s;
+  document.getElementById("nofit").classList.toggle("on", !full && !some && c.latam==null);
+}
+
+/* ---------- portfolio cards ---------- */
+function paintCards(){
+  document.getElementById("pcards").innerHTML = DATA.pubs.map(p=>{
+    const o=offerFor(p,country);
+    const cls=!o?"no":(o.off===100?"free":"part");
+    const txt=!o?"No country discount":o.label;
+    return `<div class="pcard">
+      <h3>${p.name}</h3>
+      <div class="eyebrow">${p.titles}</div>
+      <div class="off ${cls}">${txt}</div>
+      <div><span class="rule ${p.rule}">${RULE[p.rule]}</span></div>
+      <p>${p.note}</p>
+      <p>${o?`<span class="meta">Basis: ${o.basis}</span>`:`<span class="meta">Basis: ${p.basis==="none"?"publisher discretion":(p.basis==="wb"?"World Bank tiers":"Research4Life")}</span>`}</p>
+      <a href="${p.url}" target="_blank" rel="noopener">Publisher policy ↗</a>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- table ---------- */
+function rowsFor(){
+  const jt=document.getElementById("jq").value.trim().toLowerCase();
+  const pf=document.getElementById("pf").value;
+  const fo=document.getElementById("freeonly").checked;
+  const co=document.getElementById("corronly").checked;
+  let out=[];
+  for(const j of DATA.journals){
+    const p=PUB[j.p]; const o=offerFor(p,country); const pay=payFor(j,p,o);
+    if(!pay) continue;
+    if(jt && !j.n.toLowerCase().includes(jt)) continue;
+    if(pf && j.p!==pf) continue;
+    if(fo && pay.now!==0) continue;
+    if(co && p.rule!=="corr") continue;
+    out.push({j,p,o,pay,off:j.sub?100:(o?(o.off??60):0)});
+  }
+  out.sort((a,b)=>{
+    let v;
+    if(sortKey==="n") v=a.j.n.localeCompare(b.j.n);
+    else if(sortKey==="p") v=a.p.name.localeCompare(b.p.name)||a.j.n.localeCompare(b.j.n);
+    else if(sortKey==="off") v=(b.off-a.off)||a.j.n.localeCompare(b.j.n);
+    else v=((a.pay.now??1e9)-(b.pay.now??1e9))||a.j.n.localeCompare(b.j.n);
+    return v*sortDir;
+  });
+  return out;
+}
+function paint(){
+  const r=rowsFor();
+  document.getElementById("count").textContent=
+    r.length? `${r.length} journals listed individually` : "";
+  document.getElementById("rows").innerHTML = r.length ? r.map(({j,p,o,pay})=>{
+    const meta=[j.i, j.ix&&j.ix!=="—"?j.ix:null, j.jif?`JIF ${j.jif}`:null, j.q||null]
+      .filter(Boolean).join(" · ");
+    return `<tr>
+      <td class="jn">${j.n}${meta?`<div class="meta">${meta}</div>`:""}</td>
+      <td>${p.name}${j.sub?`<div class="meta">subsidised title</div>`:""}</td>
+      <td class="pay">${pay.was?`<span class="was">${money(pay.was)}</span>`:""}
+        <span class="now ${pay.now===0?"free":""}">${pay.txt}</span>
+        ${pay.note?`<div class="meta">${pay.note}</div>`:""}</td>
+      <td class="pay">${j.sub?"n/a — free":(o?o.label:"—")}${j.approx?`<div class="meta">APC approx.</div>`:""}</td>
+      <td><span class="rule ${p.rule}">${RULE[p.rule]}</span></td>
+      <td class="meta">${j.sub?"No APC charged":(o?o.basis:"—")}</td>
+    </tr>`;}).join("")
+    : `<tr><td colspan="6" class="empty">No journals match these filters. Clear them, or read the
+       portfolio cards below — most publishers do not list titles on their waiver page.</td></tr>`;
+}
+["jq","pf","freeonly","corronly"].forEach(id=>
+  document.getElementById(id).addEventListener("input",paint));
+document.querySelectorAll("th.srt").forEach(th=>th.addEventListener("click",()=>{
+  const k=th.dataset.k; sortDir = (k===sortKey) ? -sortDir : 1; sortKey=k; paint();
+}));
+document.getElementById("pf").innerHTML='<option value="">All publishers</option>'+
+  [...new Set(DATA.journals.map(j=>j.p))].map(id=>`<option value="${id}">${PUB[id].name}</option>`).join("");
+
+document.getElementById("csv").addEventListener("click",()=>{
+  const rows=[["Country","Journal","Publisher","List APC (USD)","You pay","Discount","Author rule","Basis"]];
+  for(const {j,p,o,pay} of rowsFor())
+    rows.push([country.n,j.n,p.name,j.a??"",pay.txt,j.sub?"free":(o?o.label:""),RULE[p.rule],j.sub?"No APC charged":(o?o.basis:"")]);
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download=`apc-waivers-${country.n.replace(/[^a-z0-9]+/gi,"-").toLowerCase()}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>
